@@ -1,0 +1,15 @@
+name: lucc-repro
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - numpy
+  - scipy
+  - scikit-learn
+  - gdal
+  - rasterio
+  - joblib
+  - pandas
+  - matplotlib
+  - tqdm
+  - pip

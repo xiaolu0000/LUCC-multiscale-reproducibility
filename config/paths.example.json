@@ -1,0 +1,49 @@
+{
+  "data": {
+    "main_multiband_tif": "/path/to/input.tif",
+    "rf_label_band_1based": 17,
+    "observed_2010": "/path/to/observed_2010.tif",
+    "observed_2020": "/path/to/observed_2020.tif",
+    "simulated_2020": "/path/to/simulated_2020.tif"
+  },
+  "rf": {
+    "predictor_bands_1based": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "trees": 150,
+    "test_fraction": 0.2,
+    "max_train_samples": 4000000,
+    "random_seed": 42
+  },
+  "tsne": {
+    "components": 2,
+    "perplexity_cap": 30,
+    "iterations": 1000,
+    "random_seed": 42
+  },
+  "matching": {
+    "neighbors": 3,
+    "feature_space": "original_15D_features",
+    "epsilon": 1e-8
+  },
+  "ca": {
+    "batch_iterations": 100,
+    "batch_neighbor_width": 7,
+    "cupy_seed": 100,
+    "batch_workers_in_main": 3
+  }
+}

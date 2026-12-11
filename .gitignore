@@ -1,0 +1,12 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+*.tif
+*.tiff
+*.mat
+*.pkl
+*.keras
+*.h5
+results/
+*.log
+.env
