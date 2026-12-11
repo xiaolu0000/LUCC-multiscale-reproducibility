@@ -27,7 +27,9 @@
     "trees": 150,
     "test_fraction": 0.2,
     "max_train_samples": 4000000,
-    "random_seed": 42
+    "random_seed": 42,
+    "sampling": "proportional_stratified_random",
+    "subsampling": "proportional_stratified_without_replacement"
   },
   "tsne": {
     "components": 2,

@@ -4,6 +4,36 @@ import numpy as np
 from osgeo import gdal
 
 
+def calculate_change_metrics(base_valid, ref_valid, sim_valid):
+    """计算有效像元上的严格多类别 FoM 和二元变化 FoM。"""
+    actual_change = base_valid != ref_valid
+    simulated_change = base_valid != sim_valid
+
+    # A: 漏预测；B: 正确变化且目标类别一致；C: 变化但目标类别错误；D: 过预测
+    A = int(np.count_nonzero(actual_change & ~simulated_change))
+    B = int(np.count_nonzero(actual_change & simulated_change & (ref_valid == sim_valid)))
+    C = int(np.count_nonzero(actual_change & simulated_change & (ref_valid != sim_valid)))
+    D = int(np.count_nonzero(~actual_change & simulated_change))
+
+    denominator = A + B + C + D
+    fom = B / denominator if denominator > 0 else 0.0
+    change_only_fom = (B + C) / denominator if denominator > 0 else 0.0
+
+    return {
+        "fom": fom,
+        "change_only_fom": change_only_fom,
+        "change_statistics": {
+            "actual_changes": A + B + C,
+            "simulated_changes": B + C + D,
+            "correct_predictions": B,
+            "missed_changes": A,
+            "wrong_target_changes": C,
+            "false_alarms": D,
+            "total_valid_pixels": len(ref_valid)
+        }
+    }
+
+
 def calculate_land_use_accuracy(base_path, ref_path, sim_path):
     """
     计算土地利用模拟精度指标（Kappa, FOM, Overall Accuracy）
@@ -57,6 +87,10 @@ def calculate_land_use_accuracy(base_path, ref_path, sim_path):
     if sim_nodata is not None:
         mask &= (sim_arr != sim_nodata)
 
+    # 本项目采用正整数土地利用类别编码，排除背景、无效值及非有限值
+    for arr in (base_arr, ref_arr, sim_arr):
+        mask &= np.isfinite(arr) & (arr > 0)
+
     # 应用掩膜
     base_valid = base_arr[mask]
     ref_valid = ref_arr[mask]
@@ -75,7 +109,7 @@ def calculate_land_use_accuracy(base_path, ref_path, sim_path):
 
     # ================== 计算Kappa系数 ==================
     # 创建混淆矩阵
-    classes = [1, 2, 3, 4, 5, 7, 8, 9]  # 您指定的8个类别标签
+    classes = np.union1d(ref_valid, sim_valid)  # 使用实际与模拟中出现的所有有效类别
     n_classes = len(classes)
 
     # 初始化混淆矩阵
@@ -95,46 +129,16 @@ def calculate_land_use_accuracy(base_path, ref_path, sim_path):
     # 计算期望一致率
     pe = 0
     for i in range(n_classes):
-        row_sum = np.sum(confusion_matrix[i, :])
-        col_sum = np.sum(confusion_matrix[:, i])
+        row_sum = int(np.sum(confusion_matrix[i, :]))
+        col_sum = int(np.sum(confusion_matrix[:, i]))
         pe += (row_sum * col_sum) / (total * total)
 
     kappa = (p0 - pe) / (1 - pe) if (1 - pe) != 0 else 0
 
-    # ================== 计算FOM (Figure of Merit) ==================
-    # 1. 计算实际变化区域 (2010->2020真实变化)
-    actual_change = (base_valid != ref_valid)
-
-    # 2. 计算模拟变化区域 (2010->2020模拟变化)
-    simulated_change = (base_valid != sim_valid)
-
-    # 3. 计算FOM所需参数
-    # C: 正确预测的变化像元 (实际变化且模拟也预测为变化)
-    C = np.sum(np.logical_and(actual_change, simulated_change))
-
-    # B: 漏预测的像元 (实际变化但模拟预测为未变化)
-    B = np.sum(np.logical_and(actual_change, ~simulated_change))
-
-    # A: 过预测的像元 (实际未变化但模拟预测为变化)
-    A = np.sum(np.logical_and(~actual_change, simulated_change))
-
-    # 4. 计算FOM
-    denominator = A + B + C
-    fom = C / denominator if denominator > 0 else 0
-
-    # ================== 生成详细报告 ==================
     report = {
         "overall_accuracy": overall_accuracy,
         "kappa": kappa,
-        "fom": fom,
-        "change_statistics": {
-            "actual_changes": np.sum(actual_change),
-            "simulated_changes": np.sum(simulated_change),
-            "correct_predictions": C,
-            "missed_changes": B,
-            "false_alarms": A,
-            "total_valid_pixels": len(ref_valid)
-        }
+        **calculate_change_metrics(base_valid, ref_valid, sim_valid)
     }
 
     # 清理GDAL资源
@@ -150,13 +154,15 @@ def print_report(report):
     print("=" * 50)
     print(f"总体精度 (Overall Accuracy): {report['overall_accuracy']:.4f} ({report['overall_accuracy'] * 100:.2f}%)")
     print(f"Kappa系数: {report['kappa']:.4f}")
-    print(f"FOM值: {report['fom']:.4f} ({report['fom'] * 100:.2f}%)")
+    print(f"多类别FoM: {report['fom']:.4f} ({report['fom'] * 100:.2f}%)")
+    print(f"二元变化FoM: {report['change_only_fom']:.4f} ({report['change_only_fom'] * 100:.2f}%)")
     print("-" * 50)
     print("变化区域统计:")
     print(f"  实际变化像元数: {report['change_statistics']['actual_changes']}")
     print(f"  模拟变化像元数: {report['change_statistics']['simulated_changes']}")
     print(f"  正确预测的变化: {report['change_statistics']['correct_predictions']}")
     print(f"  漏预测的变化: {report['change_statistics']['missed_changes']}")
+    print(f"  变化但目标类别错误: {report['change_statistics']['wrong_target_changes']}")
     print(f"  过预测的变化: {report['change_statistics']['false_alarms']}")
     print(f"  有效像元总数: {report['change_statistics']['total_valid_pixels']}")
     print("=" * 50)
@@ -180,7 +186,6 @@ if __name__ == "__main__":
         print("\n结果解释:")
         print("- 总体精度 > 0.80 通常表示良好模拟效果")
         print("- Kappa > 0.60 通常表示显著一致性")
-        print("- FOM > 0.25 通常表示变化预测能力良好")
         print("- FOM 值越高，表示模型捕捉实际变化区域的能力越强")
 
     except Exception as e:

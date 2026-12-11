@@ -31,15 +31,45 @@ def read_tiff(file_path):
     return features, labels, width, height
 
 def split_data(features, labels, test_size=0.2, random_state=42, max_train_samples=800000):
-    X_train, X_test, y_train, y_test = train_test_split(features, labels, test_size=test_size,
-                                                        random_state=random_state)
+    labels = np.asarray(labels)
+    # 按土地利用类别进行比例分层随机划分
+    X_train, X_test, y_train, y_test = train_test_split(
+        features, labels, test_size=test_size,
+        random_state=random_state, stratify=labels.ravel()
+    )
+    all_classes = np.unique(labels)
+    if (not np.array_equal(np.unique(y_train), all_classes)
+            or not np.array_equal(np.unique(y_test), all_classes)):
+        raise ValueError("某些类别样本过少，无法保证训练集和测试集均包含所有类别")
 
+    # 仅在训练集内再次进行比例分层随机抽样，保留独立测试集
     if len(X_train) > max_train_samples:
-        indices = np.random.choice(len(X_train), max_train_samples, replace=False)
+        classes, inverse, counts = np.unique(
+            y_train.ravel(), return_inverse=True, return_counts=True
+        )
+        if max_train_samples < len(classes):
+            raise ValueError("训练样本上限不能小于土地利用类别数")
+        ideal = counts * (max_train_samples / len(y_train))
+        quotas = np.maximum(1, np.floor(ideal).astype(int))
+        # 调整整数配额，确保样本总数准确且每类至少保留一个样本
+        while quotas.sum() < max_train_samples:
+            j = np.argmax(np.where(quotas < counts, ideal - quotas, -np.inf))
+            quotas[j] += 1
+        while quotas.sum() > max_train_samples:
+            j = np.argmax(np.where(quotas > 1, quotas - ideal, -np.inf))
+            quotas[j] -= 1
+
+        rng = np.random.default_rng(random_state)
+        indices = np.concatenate([
+            rng.choice(np.flatnonzero(inverse == j), size=quota, replace=False)
+            for j, quota in enumerate(quotas)
+        ])
+        rng.shuffle(indices)
         X_train = X_train[indices]
         y_train = y_train[indices]
 
     return X_train, X_test, y_train, y_test
+
 
 def train_random_forest(X_train, y_train, n_estimators=150, random_state=42):
     X_train_df = pd.DataFrame(X_train)

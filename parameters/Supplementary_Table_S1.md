@@ -12,10 +12,10 @@
 | Random forest | Predictor bands | 1–15 |
 | Random forest | Label band | 17 (1-based) |
 | Random forest | Number of trees | 150 |
-| Random forest | Train/test split | 80/20 (random) |
-| Random forest | Random state (split and estimator) | 42 |
+| Random forest | Train/test split | 80/20 (proportional stratified random sampling by land-use class) |
+| Random forest | Random state (split, subsampling and estimator) | 42 |
 | Random forest | Training subset cap | 4,000,000 (main invocation); 800,000 (function default) |
-| Random forest | Subsampling | Random, without replacement |
+| Random forest | Subsampling | Proportional stratified random sampling within the training set, without replacement; at least one sample per class |
 | Random forest | Invalid label | -999 |
 | t-SNE | Input dimensions | 15 |
 | t-SNE | Output dimensions | 2 |
@@ -41,7 +41,10 @@
 | Markov | Projection year | 2030 |
 | Accuracy | Overall accuracy | Correct pixels / valid pixels |
 | Accuracy | Kappa | (p₀ − pₑ) / (1 − pₑ) |
-| Accuracy | Binary change FoM (FOM.py) | C / (A + B + C) |
+| Accuracy | Strict multiclass FoM (FOM.py) | B / (A + B + C + D) |
+| Accuracy | Binary change FoM (FOM.py) | (B + C) / (A + B + C + D) |
+| Accuracy | FoM components | A: missed change; B: correct target class; C: wrong target class; D: false change |
+| Accuracy | Raster evaluation mask | Positive finite class codes, excluding raster NoData |
 | Accuracy | Proportion-based mcFoM (McFoM.py) | B / (A + B + C + D) |
 
 Settings reflect the source code, not independently verified experimental runs.
