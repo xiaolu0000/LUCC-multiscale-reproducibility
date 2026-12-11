@@ -29,7 +29,7 @@
 | Spatial matching | Inverse-distance epsilon | 10⁻⁸ |
 | Proportion allocation | Cells per intermediate window | 1,089 |
 | CA | Land-use classes | 7 |
-| CA | Neighborhood (batch invocation) | 7 × 7 |
+| CA | Neighborhood (batch invocation) | 5 × 5 |
 | CA | Iterations (batch invocation) | 100 |
 | CA | Neighborhood coefficients | 0.5, 0.4, 0.4, 0.4, 0.5, 0.5, 1.0 |
 | CA | Inertia acceleration rate (default) | 0.1 |
