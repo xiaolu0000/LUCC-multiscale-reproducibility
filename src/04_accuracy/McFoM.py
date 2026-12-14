@@ -205,28 +205,22 @@ def calculate_accuracy_metrics():
             DA_ki = G_ki - I_ki  # 实际变化 = 地面真实成分 - 初始的成分
             DS_ki = S_ki - I_ki  # 模拟变化 = 模拟的成分 - 初始的成分
 
-            # 根据公式计算A、B、C、D的贡献值
+            # Score each class within this mixed cell before aggregating.
             abs_DA = abs(DA_ki)
             abs_DS = abs(DS_ki)
+            opposite_direction = (DA_ki < 0 < DS_ki) or (DS_ki < 0 < DA_ki)
 
-            # A: 因低估组分变化导致的误差区域
-            if DA_ki * DS_ki > 0 and abs_DA >= abs_DS:
-                A_contribution = (abs_DA - abs_DS)
-                A_total += A_contribution
-
-            # B: 根据最小规则所有类别一致的正确区域
-            B_contribution = min(abs_DA, abs_DS)
-            B_total += B_contribution
-
-            # C: 因误判组分变化方向导致的误差区域
-            if DA_ki * DS_ki < 0:
-                C_contribution = (abs_DA + abs_DS)  # |DA - DS| = |DA| + |DS| 当符号相反时
-                C_total += C_contribution
-
-            # D: 因高估组分变化导致的误差区域
-            if DA_ki * DS_ki > 0 and abs_DA < abs_DS:
-                D_contribution = (abs_DS - abs_DA)
-                D_total += D_contribution
+            if opposite_direction:
+                # C: all observed and simulated change is in the wrong direction.
+                # Do not also count any of it as agreement.
+                C_total += abs_DA + abs_DS
+            else:
+                # B: overlapping magnitude of changes in the same direction.
+                # When either side has no change, agreement is zero.
+                agreement = min(abs_DA, abs_DS)
+                B_total += agreement
+                A_total += abs_DA - agreement  # A: missed or underestimated change
+                D_total += abs_DS - agreement  # D: false alarm or overestimated change
 
         processed_files += 1
 
