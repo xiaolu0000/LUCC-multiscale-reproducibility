@@ -42,7 +42,6 @@
 | Accuracy | Overall accuracy | Correct pixels / valid pixels |
 | Accuracy | Kappa | (p₀ − pₑ) / (1 − pₑ) |
 | Accuracy | Strict multiclass FoM (FOM.py) | B / (A + B + C + D) |
-| Accuracy | Binary change FoM (FOM.py) | (B + C) / (A + B + C + D) |
 | Accuracy | FoM components | A: missed change; B: correct target class; C: wrong target class; D: false change |
 | Accuracy | Raster evaluation mask | Positive finite class codes, excluding raster NoData |
 | Accuracy | Proportion-based mcFoM (McFoM.py) | B / (A + B + C + D) |
